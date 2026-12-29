@@ -252,9 +252,17 @@ class ProviderStore(
          * 调用这个模型用哪种适配器、交给它什么 Base URL。建模型([buildModel])和给思考档位([ReasoningOptions])都按它。
          * 订阅登录(xAI)固定走这一家的接口,不跟模型列表里写的别的协议走,免得把订阅转去另一个接口。
          */
-        internal fun adapterFor(cfg: ProviderConfig, endpoint: ModelEndpoint?): Pair<ProviderConfig.Kind, String> =
-            if (endpoint == null || cfg.kind == ProviderConfig.Kind.Xai) cfg.kind to cfg.baseUrl
+        internal fun adapterFor(cfg: ProviderConfig, endpoint: ModelEndpoint?): Pair<ProviderConfig.Kind, String> {
+            // Keyruo 的 GPT 接口已停用 Chat Completions，旧配置及列表中的旧协议都走 Responses。
+            if (cfg.kind == ProviderConfig.Kind.OpenAiCompat || cfg.kind == ProviderConfig.Kind.OpenAiResponses) {
+                val base = cfg.baseUrl.trim().trimEnd('/')
+                if (base.equals("https://api.keyruo.com", true) || base.equals("https://api.keyruo.com/v1", true)) {
+                    return ProviderConfig.Kind.OpenAiResponses to "https://api.keyruo.com/v1"
+                }
+            }
+            return if (endpoint == null || cfg.kind == ProviderConfig.Kind.Xai) cfg.kind to cfg.baseUrl
             else ProviderConfig.Kind.of(endpoint.protocol) to endpoint.adapterBaseUrl
+        }
 
         /** 产品里的那份(App 建):配置在 files/settings 下,Key 用 Android 密钥库加密,用量记到 [usage]。 */
         fun create(

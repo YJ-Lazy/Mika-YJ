@@ -14,6 +14,18 @@ import org.junit.Test
 class ProviderPresetsTest {
     @get:Rule val texts = ChineseTexts()
 
+    @Test fun keyruoUsesResponsesForNewAndExistingProviders() {
+        val p = preset("Keyruo GPT")
+        assertEquals(ProviderConfig.Kind.OpenAiResponses, p.kind)
+        assertEquals("https://api.keyruo.com/v1", p.baseUrl)
+        val old = ProviderConfig("test", ProviderConfig.Kind.OpenAiCompat, "https://api.keyruo.com/", "gpt-6.1-sol", p.capabilities)
+        assertEquals(p.kind to p.baseUrl, ProviderStore.adapterFor(old, null))
+        val other = old.copy(baseUrl = "https://api.keyruo.com.example.org/v1")
+        assertEquals(other.kind to other.baseUrl, ProviderStore.adapterFor(other, null))
+        val claude = old.copy(kind = ProviderConfig.Kind.Anthropic)
+        assertEquals(claude.kind to claude.baseUrl, ProviderStore.adapterFor(claude, null))
+    }
+
     private fun preset(label: String) = ProviderPresets.all.single { it.label == label }
 
     /** 地址、名字不重复(按地址认预设);云端的都走 https,明文 http 只给自己机器上跑的。 */
